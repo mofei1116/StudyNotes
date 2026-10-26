@@ -335,6 +335,7 @@ deepseek_model=init_chat_model(
 
 - `model_kwargs`：存放openai compatible支持，但langchain没有列出来的字段
 - `extra_body`：存放模型基于openai api协议扩展的字段
+- `configurable_fields`：指定可调的参数
 
 ## 调用LLM对象
 
@@ -515,6 +516,279 @@ except Exception as e:
 - `Role`：消息角色
 - `Content`：消息内容
 - `Metadata`：元数据，可选，储存额外信息
+	- `HumanMessage`：
+		- `name`：用户名
+		- `id`：message的id
+	- `AIMessage`：
+		- `tool_calls`：调用的工具
+	- `ToolMessage`：
+		- `name`：工具名
+		- `tool_call_id`：工具调用id，与AI消息中的id一样
+
+### 消息类型
+
+- System
+- User
+- Assistant：AI的历史回复
+- Tool：工具执行结果
+
+### 消息格式
+
+#### JSON格式
+
+1. 系统消息：`{"role": "system", "content": "你是个善解人意的助手"}`
+2. 用户消息：`{"role": "user", "content": "你好啊~"}`
+3. 助手消息：`{"role": "assistant", "content": "我也很高兴认识你"}`
+4. 工具消息：`{"role": "tool", "content": "<工具输出>", "tool_call_id":"call_00_nUD2NC9QRN5Cg1GaoIkBJQ4s"}`
+
+#### 对象格式
+
+1. 系统消息：`SystemMessage(content="你是个善解人意的助手")`
+2. 用户消息：`HumanMessage(content="你好啊~")`
+3. 助手消息：`AIMessage("我也很高兴认识你")`
+4. 工具消息：`ToolMessage(content="<工具输出>",tool_call_id="call_00_nUD2NC9QRN5Cg1GaoIkBJQ4s" # 一定要和AI消息中的调用ID匹配)`
+
+### content_blocks
+
+跨模型供应商，标准化的多模态数据结构，可以进行LLM的输入输出格式化
+
+#### 输入格式化
+
+```python
+def encode_image(img_path):
+	"""将一张本地图片转换成 Base64 编码的 Data URI 字符串,方便在文本中嵌入图片数据"""
+	with open(img_path, "rb") as img_file:
+		return base64.b64encode(img_file.read()).decode("utf-8")
+	
+# 图像路径
+img_path = "image_test.png"
+
+# 获取图像base64编码字符串
+base64_image = encode_image(img_path)
+response = model.invoke(
+	[
+		# 推荐的统一写法
+		HumanMessage(
+			content_blocks=[
+				{'type': 'text', 'text': '这张图里有什么？'},
+				{
+					'type': 'image',
+					'base64': base64_image,
+					'mime_type': 'image/png',
+				}
+			]
+		)
+	]
+)
+print(response.content)
+```
+
+#### 输出格式化
+
+```python
+model = init_chat_model(
+	model="deepseek:deepseek-v4-flash",
+	extra_body={"thinking": {"type": "enabled"}},     # 会生成思考过程
+)
+response = model.invoke("你好，一句话回答")
+print(response.content_blocks)     # 包含reasoning_content思考过程字段
+```
+
+### 实例
+
+#### 对话历史优化
+
+```python
+def keep_recent_message(long_conversation, max_pairs=2):
+	"""
+	保留最近max_pairs轮对话
+	"""
+	
+	# 分离系统消息和对话消息
+	system_messages=[m for m in messages if m.get("role")=="system"]
+	conversation_messages=[m for m in messages if m.get("role")!="system"]
+	# 取最近max_paris*2条对话消息
+	recent_messages=conversation_messages[-(max_pairs*2):]
+	
+	return system_messages+recent_messages
+```
+
+#### 多轮聊天机器人
+
+```python
+from langchain.chat_models import init_chat_model  
+import os  
+from dotenv import load_dotenv  
+  
+load_dotenv(override=True)  
+  
+DEEPSEEK_API_KEY=os.getenv("DEEPSEEK_API_KEY")  
+DEEPSEEK_BASE_URL=os.getenv("DEEPSEEK_BASE_URL")  
+  
+model=init_chat_model(  
+    model="deepseek:deepseek-v4-flash",  
+    api_key=DEEPSEEK_API_KEY,  
+    base_url=DEEPSEEK_BASE_URL  
+)  
+  
+messages=[  
+    {  
+        "role":"system",  
+        "content":"你是大肥鱼，也是我的女朋友"  
+    }  
+]  
+  
+def keep_recent_message(long_conversation, max_pairs=2):  
+    """  
+    保留最近max_pairs轮对话  
+    """  
+    # 分离系统消息和对话消息  
+    system_messages=[m for m in messages if m.get("role")=="system"]  
+    conversation_messages=[m for m in messages if m.get("role")!="system"]  
+    # 取最近max_paris*2条对话消息  
+    recent_messages=conversation_messages[-(max_pairs*2):]  
+  
+    return system_messages+recent_messages  
+  
+i=1  
+while True:  
+    user_input=input("输入问题(输入quit结束对话):")  
+    if user_input.lower()=="quit":  
+        print("对话结束")  
+        break  
+    messages.append({"role":"user","content":user_input})  
+    print("deepseek：",flush=True)  
+  
+    memory_messages=keep_recent_message(messages, max_pairs=2)  
+  
+    reply_message=""  
+    for chunk in model.stream(memory_messages):  
+        if chunk.content:  
+            print(chunk.content,end="",flush=True)  
+            reply_message+=chunk.content  
+  
+    print("\n",flush=True)  
+    i+=1  
+    messages.append({"role":"assistant","content":reply_message})
+```
+
+## 提示词模板
+
+`ChatPromptTemplate`支持`system`，`human`/`user`，`assistant`/`ai`不同角色的消息模板
+
+### 创建提示词模板
+
+#### from_messages()
+
+```python
+from langchain_core.prompts import ChatPromptTemplate  
+  
+chat_template=ChatPromptTemplate.from_messages(  
+    [  
+        ("system","你是我的女朋友"),  
+        ("human","早上好"),  
+        ("assistant","早上好呀老公~"),  
+        ("human","{user_input}"),  
+    ]  
+)
+```
+
+#### 构造函数
+
+```python
+from langchain_core.prompts import ChatPromptTemplate  
+  
+chat_template=ChatPromptTemplate(  
+    [  
+        ("system","你是我的女朋友"),  
+        ("human","早上好"),  
+        ("assistant","早上好呀老公~"),  
+        ("human","{user_input}"),  
+    ]  
+)
+```
+
+#### 初始化参数类型
+
+##### str列表
+
+默认角色是`human`
+
+```python
+chat_template = ChatPromptTemplate.from_messages(
+	[
+		"Hello, {name}!" # 等价于 ("human", "Hello, {name}!")
+	]
+)
+```
+
+##### 元组
+
+```python
+prompt = ChatPromptTemplate.from_messages([
+	("system", "你的名字是{role}."),
+	("human", "很高兴认识你"),
+])
+```
+
+##### 字典列表
+
+```python
+prompt = ChatPromptTemplate.from_messages([
+	{"role": "system", "content": "你的名字是{role}."},
+	{"role": "human", "content":"很高兴认识你"},
+])
+```
+
+##### 消息对象列表
+
+```python
+chat_prompt_template = ChatPromptTemplate.from_messages([
+	SystemMessage(content="我是一个贴心的智能助手"),
+	HumanMessage(content="我的问题是:人工智能英文怎么说？")
+])
+```
+
+消息对象的`content`中不能有占位符
+
+##### MessagePromptTemplate
+
+SystemMessagePromptTemplate ， HumanMessagePromptTemplate，AIMessagePromptTemplate
+
+`system_message_prompt = SystemMessagePromptTemplate.from_template("你是一个{role}")`
+
+##### BaseChatPromptTemplate
+
+相当于`MessagePromptTemplate`的`from_template`使用`ChatPromptTemplate`
+
+### 调用模板
+
+#### invoke()
+
+```python
+prompt=chat_template.invoke({"name":"mofei","user_input":"你吃饭了吗"})
+print(prompt)
+```
+
+返回ChatPromptValue
+
+#### format()
+
+```python
+prompt=chat_template.format(name="mofei",user_input="你吃饭了吗")  
+print(prompt)
+```
+
+返回字符串
+
+#### format_messages()
+
+```python
+prompt=chat_template.format_messages(name="mofei",user_input="你吃饭了吗")  
+print(prompt)
+```
+
+返回消息列表
 
 # Langsmith
 
@@ -535,4 +809,38 @@ LANGSMITH_API_KEY=<YOUR_API_KEY>
 
 # 自定义项目名称，可以在Langsmith WebUI监控页面根据名称查看对应的运行记录
 LANGSMITH_PROJECT="pr-clear-harmony-32"
+```
+
+## 监控配置
+
+```python
+model = init_chat_model(
+	model="deepseek-v4-flash",
+	model_provider="deepseek",
+	api_key=DEEPSEEK_API_KEY,
+	base_url=DEEPSEEK_BASE_URL,
+	temperature=0.2,
+	max_tokens=500,
+	# 指定可调整参数
+	configurable_fields=("model", "model_provider", "temperature",
+	"max_tokens"),
+)
+
+# 2. 准备 config 
+config = {
+	"run_name": "joke_generation", # 在LangSmith中这次运行会显示为"joke_generation"
+	"tags": ["my_tag1", "my_tag2"], # 打上标签便于分类查找
+	"metadata": {
+		"user_id": "shkstart", # 记录用户ID
+		"session_id": "sess_123" # 记录会话ID
+	},
+	"configurable": {
+		"model": "deepseek-v4-pro", # 配置模型参数
+		"model_provider": "openai", # 配置模型提供商参数
+		"temperature": 0.7, # 配置温度参数
+		"max_tokens": 1000 # 配置最大令牌数
+	}
+}
+
+response=model.invoke("1+2=?",config=config)
 ```

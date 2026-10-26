@@ -50,7 +50,7 @@ master和子分支都有修改，合并时才会有分支效果，否则git 会�
 - `cat ~/.ssh/id_rsa.pub`：获取公钥
 - `ssh -T git@gitee.com`：验证是否配置成功(以码云为例)
 - `git remote add <远端名(一般默认为origin)> SSH`：添加远程仓库，仓库地址用SSH
-- `git remote`：查看远程仓库
+- `git remote -v`：查看远程仓库
 
 ## 推送
 
