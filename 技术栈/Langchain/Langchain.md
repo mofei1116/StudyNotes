@@ -513,6 +513,13 @@ except Exception as e:
 	print(f"未知错误: {e}")
 ```
 
+## 美化输出
+
+```python
+from rich import print as rprint
+rprint(response)
+```
+
 # Langsmith
 
 Langsmith是用于LLM应用调试，监控，管理的平台
@@ -1115,8 +1122,6 @@ print(model_with_tools.invoke(messages).content)
 
 ## Pydantic
 
-### 使用
-
 ```python
 from dotenv import load_dotenv  
 from langchain.chat_models import init_chat_model  
@@ -1137,8 +1142,284 @@ class Person(BaseModel):
     work: str=Field(description="职业")  
   
 # 创建结构化输出的LLM  
-structured_model=model.with_structured_output(Person)  
+structured_model=model.with_structured_output(Person)   # 若传入include_raw=True参数，LLM的输出会包含原始的AIMessage
   
 result=structured_model.invoke(input="张三是一名 30 岁的软件工程师")  
 print(result)
 ```
+
+若LLM输出的格式与Pydantic模型格式不一致，会报错
+
+- `Field()`：
+	- `default`：默认值
+	- `description`：描述信息
+	- `max_length`：最大值
+	- `min_length`：最小值
+	- `ge`：大于等于
+	- `gt`：大于
+- `Optional[]`：可选的类型，`age: Optional[int] = Field(description="年龄")`
+- `Lieral[]`：限制值的范围，`urgency: Literal["低","中","高"] = Field(description="紧急程度")`
+- `List[]`：列表类型，`pros: List[str] = Field(description="优点列表")`
+
+流程：
+1. Pydantic模型由langchain转化为JSON Schema
+2. JSON Schema传递给LLM
+3. LLM生成结构化JSON字符串
+4. Pydantic验证字符串并实例化为Python对象
+
+## TypedDict
+
+```python
+from typing_extensions import TypedDict, Annotated
+
+class MovieTypedDict(TypedDict):
+	"""
+	电影的详细信息
+	"""
+	title: Annotated[str,..., "电影的正式名称，例如《盗梦空间》"]
+	year: Annotated[int, "电影的公映年份，使用四位数字表示"]
+	director: Annotated[str, "电影导演的全名"]
+	rating: Annotated[float, "电影在10分制下的评分，可包含一位小数"]
+
+# 设置模型结构化输出
+structured_llm = model_with_closeai.with_structured_output(MovieTypedDict)
+```
+
+`Annotated`：元数据，附加的额外信息，类似于`Pydantic`的`Field`
+- `...`：表示输出时字段必须存在，不能省略
+
+## JSON Schema
+
+```python
+project_schema = {
+	"title": "MovieInfo",
+	"description": "包含电影标题、上映年份、导演、演员和评分的电影对象",
+	"type": "object",
+	"properties": {
+	"title": {"type": "string", "description": "电影标题"},
+	"year": {"type": "integer", "description": "上映年份"},
+	"director": {"type": "string", "description": "导演"},
+	"cast": { # 定义嵌套数组
+		"type": "array",
+		"description": "演员列表",
+		"items": {
+			"type": "object",
+			"properties": {
+				"name": {"type": "string", "description": "演员姓名"},
+				"role": {"type": "string", "description": "演员角色"}
+			},
+			"required": ["name", "role"]
+		}
+	},
+	"rating": {"type": "number", "description": "评分（10分制）"}
+	},
+	"required": ["title", "year", "director", "cast", "rating"]
+}
+# 绑定 JSON Schema 到模型
+structured_model = model.with_structured_output(project_schema,method="json_schema")
+
+```
+
+# 智能体
+
+## 实例化
+
+`create_agent()`底层基于`LangGraph`实现
+
+参数：
+- `model`：使用的模型
+- `tools`：工具列表
+- `system_prompt`：系统提示词，`str`或`SystemMessage`
+- `middleware`：中间件
+- `name`：设置模型名称，在`AIMessage`中会包含`name`字段，常用于multi-agent场景
+- `response_format`：指定结构化输出策略
+
+创建出来的agent是`LangGraph`的`CompiledStateGraph`示例，底层是一个图结构
+
+使用字符串：
+
+```python
+agent=create_agent(
+    model="deepseek:deepseek-v4-flash"
+    # 需要在环境变量中指定API等信息
+)
+```
+
+使用LLM对象
+
+```python
+deepseek_model=init_chat_model(
+    model="deepseek:deepseek-v4-flash"
+)
+
+agent=create_agent(
+    model=deepseek_model
+)
+```
+
+### 绑定工具
+
+使用`create_agent()`静态绑定工具，可以绑定自定义工具或langchain内置工具
+
+```python
+# 自定义工具
+@tool(parse_docstring=True)
+def get_weather(city: str) -> str:
+    """
+    天气查询工具
+
+    Args:
+        city: 城市名称
+    """
+    return f"{city}的天气为晴朗,25°C。"
+
+# 实例化一个内置工具
+web_search = TavilySearch(max_results=2)
+
+agent=create_agent(
+    model=deepseek_model,
+    tools=[get_weather,web_search],
+)
+```
+
+## 调用agent
+
+agent的输入输出都是字典类型，字典中的`messages`字段包含消息列表
+
+```python
+response=agent.invoke({"messages":[{"role":"human","content":"你好"}]})
+
+print(response["messages"][-1].content)
+```
+
+### 调用工具
+
+若agent绑定了工具，且根据LLM判断需要调用工具，agent会直接自动调用工具并根据工具`ToolMessage`生成`AIMessage`
+
+基于LangGraph的图结构编排执行流程，本质上是`ReAct`结构：思考，行动，观察循环
+
+agent循环调用工具，直到某次输出中不包含工具调用请求
+
+重试机制：工具调用结果不满足要求，agent可以重试调用
+
+### 流式输出
+
+使用`stream()`实现流式输出，通过`stream_mode`指定流式输出模式
+
+```python
+from rich import print as rprint
+
+for chunk in agent.stream(
+	{
+		"messages":[{"role":"human","content":"查询客户ID为 CUST123456 的个人信息、历史订单和可用优惠"}],
+		stream_mode="values"
+	}
+):
+	rprint(chunk)
+	print("-"*50)
+```
+
+流式输出模式：
+- `values`：每个步骤执行后，都会输出完整的状态信息
+- `updates`：每个步骤执行后，只增量更新状态中发生变化的内容
+- `messages`：输出流式返回的token以及相关的元数据，适合实时对话交互
+- `tasks`：输出当前task任务开始和结束的时间，包含任务的结果和错误信息
+- `debug`：比task模式多输出任务步骤、时间戳、task类型
+- `checkpoints`
+- `custom`：通过`get_stream_writer()`在工具或节点内部自定义发送的数据，比如：
+	```python
+	@tool
+	def generate_sales_report() -> str:
+		"""生成销售报告"""
+		writer = get_stream_writer()
+		writer({"type": "生成销售报告", "message": "开始生成销售报告"})
+	
+		# 模拟数据处理
+		for i in range(1, 4):
+			time.sleep(0.5)
+			writer({"type": "生成销售报告","message": f"生成销售报告进度百分比：{i *
+			25}%"})
+	
+		writer({"type": "生成销售报告", "message": "报告生成完成"})
+		return f"销售报告：总收入150万元，同比增长12%"
+	```
+
+组合使用：`stream_mode=["tasks","updates"]`
+
+## 结构化输出策略
+
+在`create_agent()`使用参数`response_format`指定结构化输出策略
+
+### ProviderStrategy
+
+使用模型提供商的**原生结构化输出功能**实现结构化输出，只适用于支持原生结构化输出的LLM
+
+```python
+# 使用Pydantic模式
+agent = create_agent(
+	model=model,
+	response_format=ProviderStrategy(ContactInfo)   # ContactInfo是BaseModel的子类
+)
+```
+
+### ToolStrategy
+
+适用于支持工具调用的模型
+
+动态创建**虚拟工具**，该虚拟工具实现格式化输出
+
+Langchain在消息列表末尾追加一条`ToolMessage`伪消息作为虚拟工具的调用结果
+
+```python
+# 使用Pydantic模式
+agent = create_agent(
+	model=model,
+	response_format=ToolStrategy(ContactInfo)  # ContactInfo是BaseModel的子类
+)
+```
+
+`ToolStrategy()`参数：
+-  `schema`：格式化模式
+	- `Pydantic`
+	- `TypedDict`
+	- `JSON Schema`
+	- 联合类型`Union[输出结构1,输出结构2]`，agent选择最适合的一个输出结构（可能有多次重试）
+-  `tool_message_content`：自定义消息列表中最后的伪消息`ToolMessage`的`content`，不影响给结构化数据
+- `handle_errors`：数据校验失败的重试策略
+	- `True`：默认，捕获所有异常并用Langchain内置的错误消息模板提示LLM重试
+	- `False`：直接抛出异常，程序中断
+	- `"自定义字符串"`：捕获所有异常并用自定义字符串作为错误消息提示LLM重试
+	- `ExceptionType`：捕获指定类型并提示LLM重试
+		- `MultipleStructuredOutputsError`：多结构输出错误，返回的虚拟工具调用数量大于1
+		- ` StructuredOutputValidationError`：结构化验证错误，输出的格式不符合要求
+	- 可调用对象：用自定义的可调用对象处理异常，比如：
+		```python
+		# 自定义错误处理函数
+		def custom_error_handler(error: Exception) -> str:
+			"""自定义错误处理器"""
+			error_str = str(error)
+			print(f"捕获到错误类型：{type(error).__name__}")
+			print(f"错误详情：{error_str}")
+			if isinstance(error, StructuredOutputValidationError):
+				return "数据格式有误，请检查字段是否符合要求。"
+			elif isinstance(error, MultipleStructuredOutputsError):
+				return "检测到多个响应，请选择最相关的一个进行返回。"
+			else:
+				return f"Error: {error_str}"
+		```
+
+### AutoStrategy
+
+自动选择策略，若模型支持`ProviderStrategy`，使用`ProviderStrategy`策略，否则使用`ToolStrategy`策略
+
+```python
+# 使用Pydantic模式
+agent = create_agent(
+	model=model,
+	response_format=AutoStrategy(ContactInfo)
+)
+```
+
+### None
+
+不结构化输出，用自然语言输出
