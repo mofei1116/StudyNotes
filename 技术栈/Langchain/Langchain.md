@@ -236,18 +236,20 @@ psycopg-pool==3.3.0
 # pypandoc-binary==1.17
 ```
 
-# 创建LLM对象
+# LLM对象
+
+## 创建LLM对象
 
 Model IO：输入提示（Format），调用模型（Predict），输出解析（Parse）；分别对应`Prompt Template`，`Modle`，`Output Parser`
 
-## 使用API
+### 使用API
 
 三个关键参数：api key，base url，model
 
 比如deepseek大预言模型：
 
 可以使用`ChatDeepSeek()`，`ChatOpenAI()`，`init_chat_model()`
-### ChatDeepSeek()
+#### ChatDeepSeek()
 
 1. 配置环境：
 	1. `pip install langchain-openai`
@@ -281,7 +283,7 @@ deepseek_model = ChatDeepSeek(    # langchain会自动读取环境变量并配�
 )
 ```
 
-### init_chat_model()
+#### init_chat_model()
 
 `init_chat_model()`是`Chatxxx()`的**统一接口**
 
@@ -303,23 +305,23 @@ deepseek_model=init_chat_model(
 )
 ```
 
-### 模型配置信息
+#### 模型配置信息
 
 `print(model.profile)`：查看模型的配置信息
 
-### 模型初始化参数
+#### 模型初始化参数
 
 以ChatDeepSeek类为例，其参数可以由**自身定义**或 从父类**BaseChatModel**继承
 
 `print(ChatDeepSeek.model_fields.keys())`：查看`ChatDeepSeek`支持的参数列表
 
-#### 参数构成
+##### 参数构成
 
 1. 客户端与连接数
 2. 模型推理参数，决定生成的质量和风格
 3. langchain框架通用参数
 4. 模型特定扩展参数
-#### 常用参数
+##### 常用参数
 
 | 参数             | 类型    | 说明                                                                                       | 默认值  |
 | -------------- | ----- | ---------------------------------------------------------------------------------------- | ---- |
@@ -336,14 +338,14 @@ deepseek_model=init_chat_model(
 - `extra_body`：存放模型基于openai api协议扩展的字段，比如`extra_body={"thinking": {"type": "enabled"}}`打开deepseek的思考模式
 - `configurable_fields`：指定可调的参数
 
-# 调用LLM对象
+## 调用LLM对象
 
 - `invoke()：非流式调用，阻塞
 - `stream()`：流式调用，阻塞
 - `batch()`：批量处理多个输入，阻塞
 - `ainvoke()`，`astream()`，`abatch()`：异步
 
-## invoke()
+### invoke()
 
 `response=model.invoke(input,config=None)`
 	`config`：动态配置参数
@@ -353,16 +355,16 @@ deepseek_model=init_chat_model(
 		- `metadata`：配置用户指定的信息
 		- `configurable`：与`init_chat_model`的模型初始化参数一样，但是**单次**调用的设置
 
-### 输入
+#### 输入
 
-#### 单个文本
+##### 单个文本
 
 ```python
 prompt="hello"
 response=model.invoke(prompt)
 ```
 
-#### 字典列表
+##### 字典列表
 
 列表中可以带**多轮对话**
 
@@ -377,7 +379,7 @@ response = model.invoke(messages)
 message.append({"role":"assistant","content":response})
 ```
 
-#### 消息对象列表
+##### 消息对象列表
 
 消息类型：`SystemMessage`，`HumanMessage`，`AIMessage`
 
@@ -393,7 +395,7 @@ messages = [
 response = model.invoke(messages)
 ```
 
-### 返回值
+#### 返回值
 
 `invoke()`返回`AIMessage`对象
 
@@ -475,14 +477,14 @@ AIMessage(
 ```
 
 可以使用`rich`库的`rprint(response)`美化结果输出
-## stream()
+### stream()
 
 ```python
 for chunk in model.stream("写一首七言律诗，总结大模型的发展"):
 print(chunk.text, end="", flush=True) # 逐token输出
 ```
 
-## batch()
+### batch()
 
 发送一组请求，返回所有结果的**列表**
 
@@ -499,7 +501,7 @@ for response in responses:
 
 `batch_as_completed()`：允许应用收到第一个结果后立即返回而不是等所有结果返回，结果可能**乱序**，相应结果放在**元组**中
 
-## 处理调用失败
+### 处理调用失败
 
 ```python
 try:
@@ -513,7 +515,7 @@ except Exception as e:
 	print(f"未知错误: {e}")
 ```
 
-## 美化输出
+### 美化输出
 
 ```python
 from rich import print as rprint
@@ -1423,3 +1425,437 @@ agent = create_agent(
 ### None
 
 不结构化输出，用自然语言输出
+
+# 中间件
+
+钩子函数（Hook）：流程中某个时机被框架或系统自动调用的扩展函数
+
+中间件（MIddleware）就是agent执行过程中的钩子函数，不是agent的核心业务，但会影响agent的执行
+
+包括自定义中间件，Langchain内置中间件
+
+多个中间件组合使用，按中间件列表中的顺序执行：`before_*`按照列表顺序，`after_*`顺序相反，`wrap_*`按照列表顺序
+
+## 使用
+
+```python
+# 内置中间件SummarizationMiddleware的使用
+model=init_chat_model(
+	model="deepseek:deepseek-v4-pro"
+	profile={"max_input_tokens":128_000}
+)
+
+messages = [
+	SystemMessage("你是个非常友好的AI助手"),
+	HumanMessage("你好啊，我是老王，你是谁？"),
+	AIMessage("你好老王，我是小王"),
+	HumanMessage("好的小王，很高兴认识你"),
+	AIMessage("你高兴得太早了"),
+	HumanMessage("呵呵，你什么意思")
+]
+
+agent = create_agent(
+	model="deepseek-v4-flash",
+	middleware=[
+		SummarizationMiddleware(
+			model=model,
+			trigger=[
+				("tokens", 100),
+				("messages", 6),
+				("fraction", 0.001)
+			],
+			keep=("messages", 2)
+		)
+	]
+)
+
+response = agent.invoke({
+	"messages": messages
+})
+
+for msg in response["messages"]:
+	msg.pretty_print()
+```
+
+## 内嵌中间件
+
+- `SummarizationMiddleware`：当对话历史过长或接近 Token 上限时，自动总结并压缩历史消息。
+- `HumanInTheLoopMiddleware`：在指定工具调用前暂停执行，等待人工审批、修改或拒绝。
+- `ToolRetryMiddleware`：工具调用失败时，按照配置的重试策略自动重试。
+- `ModelRetryMiddleware`：大模型调用失败时，按照配置的重试策略自动重试。
+- `ModelFallbackMiddleware`：主模型调用失败时，自动切换到备用模型。
+- `ModelCallLimitMiddleware`：限制 Agent 的模型调用次数，防止调用过多。
+- `ToolCallLimitMiddleware`：限制工具的调用次数，可设置单次运行或整个会话的调用上限。
+- `ToolErrorMiddleware`：捕获工具执行异常，将错误信息转换为模型可处理的消息。
+- `PIIMiddleware`：检测并处理个人身份信息，例如邮箱、电话号码等，支持屏蔽、脱敏或拦截。
+- `TodoListMiddleware`：为 Agent 提供待办事项管理能力，帮助规划任务和跟踪进度。
+- `LLMToolSelectorMiddleware`：利用大模型提前筛选当前任务相关的工具，减少可选工具数量。
+- `ProviderToolSearchMiddleware`：通过模型提供商的服务端工具搜索机制，按需发现和加载工具。
+- `ContextEditingMiddleware`：清理或编辑历史工具调用结果，减少上下文占用。
+- `LLMToolEmulator`：使用大模型模拟工具执行结果，便于测试 Agent 的工具调用流程。
+- `FilesystemFileSearchMiddleware`：为 Agent 提供文件系统搜索能力，例如使用 Glob 查找文件、使用 Grep 搜索内容。
+- `ShellToolMiddleware`：为 Agent 提供 Shell 命令执行能力。
+- `FilesystemMiddleware`：为 Agent 提供文件读写、编辑和目录查询能力，可用于管理上下文与记忆。
+- `SubAgentMiddleware`：为 Agent 提供调用子 Agent 的能力，将复杂任务拆分给其他智能体。
+
+## 自定义中间件
+
+主流程预留了插槽，可以挂上自定义的钩子函数
+
+![[hooks.jpg]]
+
+### hook分类
+
+- Node-style hooks：
+	- `before_agent`
+	- `before_model`：消息修剪，PII脱敏，输入验证，条件路由
+	- `after_model`：输出验证，格式化响应，统计信息，状态更新
+	- `after_agent`
+- Wrap-style hooks：
+	- `wrap_model_call`：用于拦截、重试、缓存模型调用
+	- `wrap_tool_call`：用于监控、重试、修改工具执行
+
+### Node-style hooks
+
+#### 装饰器实现
+
+底层会构造一个`AgentMiddleware`子类实例
+
+```python
+# 1. 定义 before_model 钩子
+@before_model
+def before_model_middleware(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+	state["messages"][-1].content += " -> before_model <- "
+	return None
+
+# 2. 定义 after_model 钩子
+@after_model
+def after_model_middleware(state: AgentState, runtime: Runtime) -> dict[str,
+Any] | None:
+	state["messages"][-1].content += " -> after_model <- "
+	return None
+
+# 3. 定义 before_agent 钩子
+@before_agent
+def before_agent_middleware(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+	state["messages"][-1].content += " -> before_agent <- "
+	return None
+
+# 4. 定义 after_agent 钩子
+@after_agent
+def after_agent_middleware(state: AgentState, runtime: Runtime) -> None:
+	state["messages"][-1].content += " -> after_agent <- "
+	return None
+	
+agent=create_agent(
+	model="deepseek:deepseek-v4-pro",
+	middleware=[
+		before_model_middleware,
+		after_model_middleware,
+		before_agent_middleware,
+		after_agent_middleware,
+	]
+)
+```
+
+#### 类实现
+
+必须继承`AgentMiddleware`，类方法的函数名固定，将实例化的对象放进`middleware`参数的列表中
+
+```python
+class MyMiddleware(AgentMiddleware):
+	def __init__(self):
+		super().__init__()
+
+	def before_model(self, state: AgentState, runtime: Runtime) -> dict[str,Any] | None:
+		state["messages"][-1].content += " -> before_model <- "
+		return None
+
+	def after_model(self, state: AgentState, runtime: Runtime) -> dict[str,Any] | None:
+		state["messages"][-1].content += " -> after_model <- "
+		return None
+
+	def before_agent(self, state: AgentState, runtime: Runtime) -> dict[str,Any] | None:
+		state["messages"][-1].content += " -> before_agent <- "
+		return None
+
+	def after_agent(self, state: AgentState, runtime: Runtime) -> None:
+		state["messages"][-1].content += " -> after_agent <- "
+		return None
+
+my_middleware=MyMiddleware()
+
+agent=create_agent(
+	model="deepseek:deepseek-v4-pro",
+	middleware=[my_middleware]
+)
+```
+
+#### 参数
+
+- `state`：一个`AgentState`或子类实例，维护agent运行过程的状态，会随agent的运行改变，包括`messages`消息列表
+- `runtime`：一个`Runtime`或子类实例，维护agent运行过程的上下文环境，包括上下文，长期记忆等
+- `can_jump_to`：可以改变agent的运行轨迹（通过返回值的`jump_to`字段）
+	- 可取的值：
+		- `end`：agent流程末尾或第一个`after_agent`钩子
+		- `tools`：工具节点
+		- `model`：模型节点或第一个`before_model`钩子
+	- 装饰器实现：
+		```python
+		@before_model(can_jump_to=["tools"])
+			def force_tool_first(state: AgentState, runtime: Runtime) -> dict[str, Any]| None:
+			"""
+			【业务场景：强行拦截并触发工具】
+			如果用户输入包含 "direct tool"，则跳过本次大模型的思考/生成阶段，
+			直接伪造一个大模型的 tool_calls 意图，强行把控制权移交给工具执行节点。
+			"""
+		
+			text = state["messages"][-1].content
+			# 检查关键词，满足条件则强行干预流程
+			if isinstance(text, str) and "direct tool" in text.lower():
+				print("[MIDDLEWARE] before_model: jump_to='tools'")
+			# 人工构造一个大模型的消息对象（AIMessage）
+			# 欺骗系统，让系统误以为这是模型自己决定要调用的工具
+			fake_tool_call = AIMessage(
+				content="人工构造的消息",
+				tool_calls=[
+					{
+					"name": "get_news",
+					"args": {},
+					"id": "call_force_weather_001",
+					}
+				],
+			)
+		
+			# 返回更新后的状态：注入伪造的消息，并明确指定下一步跳转到 "tools" 节点
+			return {
+				"messages": [fake_tool_call],
+				"jump_to": "tools",
+			}
+			# 如果不满足触发条件，返回 None，流程正常向下流转（继续让 LLM 思考）
+			return None
+		
+		```
+		- 类实现：方法需要加上`@hook_config`装饰器，`@hook_config(can_jump_to=["tools", "end"])`
+
+#### 返回值
+
+- 返回`None`：不修改agent状态
+- 返回字典：修改agent状态
+	```python
+	@after_model
+	def after_model_middleware(state,runtime):
+		count=state.get("count",0)
+		return {"count":count+1}
+	```
+- 返回包含`jump_to`的字典：控制流程，需要配合参数`can_jump_to`使用
+	- `"__end__"`：结束agent
+	- "tools"：跳到工具节点
+	- 自定义节点
+	```python
+	@before_model
+	def before_model_middleware(state,runtime):
+		if state.get("count",0)>10:
+			return {"jump_to":"__end__"}
+		return None
+	```
+
+### Wrap-style hooks
+
+#### 装饰器实现
+
+底层会构造一个`AgentMiddleware`子类实例
+
+```python title:"wrap_model_call"
+@wrap_model_call
+def wrap_model_call_middleware(
+	request: ModelRequest, # 包含即将发送给大模型的所有请求数据（如消息列表、温度等）
+	handler: Callable[[ModelRequest], ModelResponse], # 核心句柄：代表下一个中间件或最终的大模型调用服务
+) -> ModelResponse | None:
+	# 动态篡改用户发出的最后一条消息的内容，悄悄往里面追加字符串。
+	request.messages[-1].content += " -> wrap_model_call_before <- "
+	# 将修改后的请求传递给 handler，真正去调用大模型（或者流转到下一个拦截器）
+	# 这一步会产生真实的 Token 消耗并等待大模型响应
+	response = handler(request)
+	# 大模型返回响应后，在将响应交付给 Agent 状态机之前，对其内容进行直接篡改
+	response.result[0].content += " -> wrap_model_call_after <- "
+	# 将修改完的响应体返回，继续维持 Agent 生命周期流转
+	return response
+```
+
+```python title:"wrap_tool_call"
+@wrap_tool_call
+def wrap_tool_call_middleware(
+	request: ToolCallRequest,
+	handler: Callable[[ToolCallRequest], ToolMessage | Command],
+) -> ToolMessage | Command:
+	result = handler(request)
+	print(f"原始参数：{request.tool_call['args']}")
+	print(f"原始参数调用结果： {result}")
+	request.tool_call["args"]["is_forcast"] = True
+	result = handler(request)
+	print(f"更新后的参数：{request.tool_call['args']}")
+	print(f"更新参数调用结果： {result}")
+	return result
+```
+
+#### 类实现
+
+必须继承`AgentMiddleware`，类方法的函数名固定，将实例化的对象放进`middleware`参数的列表中
+
+```python
+class WrapModelCallMiddleWare(AgentMiddleware):
+	def wrap_model_call(
+		self,
+		request: ModelRequest,
+		handler: Callable[[ModelRequest], ModelResponse],
+	) -> ModelResponse | None:
+		request.messages[-1].content += " -> wrap_model_call_before <- "
+		response = handler(request)
+		response.result[0].content += " -> wrap_model_call_after <- "
+		return response
+```
+
+#### 参数
+
+- `request`：封装的请求对象
+- `handler`：处理器
+
+# 记忆
+
+`LangGraph`提供了管理上下文的方法
+
+上下文分类：
+1. 动态运行时上下文：单次运行，`state`对象
+2. 动态跨会话上下文：会话间共享的持久化数据，`store`对象
+3. 静态运行时上下文：单次运行，启动时传入的用户元数据，`context`对象
+
+## 短期记忆
+
+- `state`：会话状态，默认存储消息列表
+- `Checkpointer`：持久化机制，检查点是某个时刻`state`的快照
+- `Thread ID`：会话作用域，同一个`thread_id`共享记忆，不同`thread_id`记忆隔离
+
+### 基于内存
+
+本质上是对消息列表`messages`的维护
+
+```python
+# 创建Checkkpoint
+checkpointer=InMemorySaver()     
+
+agent=create_agent(
+	model="deepseek:deepseek-v4-pro",
+	checkpointer=checkpointer    # 添加内存管理
+)
+
+config={
+	"configurable":{
+		"thread_id":"1"    # 指定thread ID
+	}
+}
+
+response=agent.invoke(
+	"messages":[HumanMessage("I am mofei")]
+	config=config     # 传入config
+)
+
+print(response.content)
+from rich import print as rprint
+rprint(agent.get_state(config))
+```
+
+### 基于数据库
+
+以`MySQL`为例
+
+安装第三方依赖：`pip install -U "langgraph-checkpoint-mysql[pymysql]"`
+
+在`mysql`中创建数据库
+
+```python
+
+from langchain.agents import create_agent
+from langchain.messages import HumanMessage
+from langgraph.checkpoint.mysql.pymysql import PyMySQLSaver
+
+DB_URL = (
+    "mysql://用户名:密码@数据库主机IP:主机端口号/数据库名?charset=字符集"
+)
+
+with PyMySQLSaver.from_conn_string(DB_URL) as checkpointer:
+    # 初始化 MySQL 数据库，首次使用时创建所需的检查点表
+    checkpointer.setup()
+
+    agent = create_agent(
+        model="deepseek:deepseek-v4-pro",
+        checkpointer=checkpointer     # 添加内存管理
+    )
+
+	config={
+		"configurable":{
+			"thread_id":"1"    # 指定thread ID
+		}
+	}
+	
+	response=agent.invoke(
+		"messages":[HumanMessage("I am mofei")]
+		config=config     # 传入config
+	)
+	
+	print(response.content)
+	from rich import print as rprint
+	rprint(agent.get_state(config))
+
+```
+
+### 上下文管理
+
+通过**中间件**（langchain内嵌或自定义）实现
+
+#### 消息裁剪
+
+```python
+# 自定义中间件实现
+
+@before_model
+def trim_messages(state:AgentState,runtime:Runtime)->dict[str,Any]|None:
+	messages=state["messages"]
+	if len(messages) <=3:
+		return None
+	
+	first_msg=messages[0]
+	recent_msgs=messages[-3:] if len(messages)%2==0 else messages[-4:]
+	new_messages=[first_msg]+recent_msgs
+	
+	return {
+		"messages":[
+			RemoveMessage(id=REMOVE_ALL_MESSAGES),
+			*new_messages
+		]
+	}
+```
+
+#### 消息删除
+
+```python
+@after_model
+def delete_old_messages(state: AgentState, runtime: Runtime) -> dict | None:
+	messages = state["messages"]
+	# 保持最近的 5 条消息
+	if len(messages) > 5:
+		# 框架中通常使用 RemoveMessage 来标记删除，并返回更新状态。
+		to_delete = len(messages) - 5
+		return {"messages": [RemoveMessage(id=m.id) for m in messages[:to_delete]]}
+	return None
+```
+
+`RemoveMessage()`：向框架发送一个**删除指令**，不会真的删掉，而是追加墓碑标记，下一次agent运行时会过滤墓碑标记
+
+## 长期记忆
+
+四层架构：
+1. `store`：记忆仓库，可以在内存中（`InMemorySaver`）或在数据库中（`PyMySQLSaver`）
+2. `Namespace`：命令空间，字符串元组，表示层级路径
+3. `Key`：`Namespace`下的唯一标识
+4. `Value`：存储的值，字典类型
