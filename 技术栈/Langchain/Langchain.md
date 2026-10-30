@@ -38,6 +38,7 @@ langchain-classic==1.0.2
 langchain-text-splitters==1.1.1
 langchain-experimental==0.4.1
 
+
 # =========================================================
 # jupyter
 # 作用：交互式编程记事本，默认安装最新版即可
@@ -51,6 +52,7 @@ jupyter
 # =========================================================
 langchain-ollama==1.0.1
 ollama==0.6.2
+
 
 # =========================================================
 # LangGraph / Agent 编排
@@ -145,6 +147,7 @@ pytz==2026.2
 # =========================================================
 pytest==9.0.3
 
+
 # =========================================================
 # 记忆相关
 # 作用：PostgreSQL 检查点、SQL 数据源
@@ -152,15 +155,14 @@ pytest==9.0.3
 psycopg[binary]==3.3.3
 psycopg-pool==3.3.0
 
-# ===========如下注释部分，在RAG章节才需要安装，暂时注释掉==============
 
 # =========================================================
 # RAG / 向量数据库 / 数据库连接
 # 作用：Milvus 向量库、PostgreSQL 检查点、SQL 数据源
 # =========================================================
-# langchain-milvus==0.3.3
-# pymilvus==2.6.12
-# SQLAlchemy==2.0.48
+langchain-milvus==0.3.3
+pymilvus==2.6.12
+SQLAlchemy==2.0.48
 
 
 # =========================================================
@@ -168,13 +170,13 @@ psycopg-pool==3.3.0
 # 作用：TokenTextSplitter、SemanticChunker、文本相似度、传统 NLP 处理
 # 注意：这里不包含 sentence-transformers，也不包含 torch
 # =========================================================
-# tiktoken==0.12.0
-# numpy==2.4.4
-# scipy==1.17.1
-# scikit-learn==1.8.0
-# nltk==3.9.4
-# regex==2026.2.28
-# langdetect==1.0.9
+tiktoken==0.12.0
+numpy==2.4.4
+scipy==1.17.1
+scikit-learn==1.8.0
+nltk==3.9.4
+regex==2026.2.28
+langdetect==1.0.9
 
 
 # =========================================================
@@ -182,58 +184,61 @@ psycopg-pool==3.3.0
 # 作用：本地模型、Tokenizer、部分文档解析模型可能会用到
 # 注意：不包含 torch；如果加载本地深度学习模型，请单独安装匹配 CUDA 的 PyTorch
 # =========================================================
-# transformers==5.3.0
-# tokenizers==0.22.2
-# huggingface-hub==1.11.0
-# safetensors==0.7.0
+transformers==5.3.0
+tokenizers==0.22.2
+huggingface-hub==1.11.0
+safetensors==0.7.0
+
 
 # =========================================================
 # PyTorch的安装--cpu版本
 # 作用：Unstructured的依赖
 # =========================================================
-# torch==2.11.0
-# torchvision==0.26.0
+torch==2.11.0
+torchvision==0.26.0
 
 # =========================================================
 # Unstructured / LangChain Loader 文档解析
 # 作用：PDF、Word、PPT、Excel、HTML、Markdown、图片文档等 Loader 支持
 # 注意：unstructured-inference 可能依赖本地推理环境，torch/torchvision 请单独安装
 # =========================================================
-# unstructured==0.20.6
-# unstructured-client==0.44.0
-# unstructured-inference==1.6.11
-# unstructured.pytesseract==0.3.15
-# 
-# pdfminer.six==20260107
-# pdf2image==1.17.0
-# pypdf==6.10.2
-# pypdfium2==5.8.0
-# pikepdf==10.5.1
-# pi-heif==1.3.0
-# pillow==12.2.0
-# opencv-python==4.13.0.92
-# onnx==1.21.0
-# onnxruntime==1.25.1
-# 
-# python-docx==1.2.0
-# python-pptx==1.0.2
-# openpyxl==3.1.5
-# xlrd==2.0.2
-# xlsxwriter==3.2.9
-# pandas==3.0.2
-# 
-# beautifulsoup4==4.14.3
-# html5lib==1.1
-# lxml==6.1.0
-# Markdown==3.10.2
-# jq==1.11.0
-# filetype==1.2.0
-# python-magic==0.4.27
-# python-iso639==2026.4.20
-# msoffcrypto-tool==6.0.0
-# python-oxmsg==0.0.2
-# olefile==0.47
-# pypandoc-binary==1.17
+unstructured==0.20.6
+unstructured-client==0.44.0
+unstructured-inference==1.6.11
+unstructured.pytesseract==0.3.15
+
+pdfminer.six==20260107
+pdf2image==1.17.0
+pypdf==6.10.2
+pypdfium2==5.8.0
+pikepdf==10.5.1
+pi-heif==1.3.0
+pillow==12.2.0
+opencv-python==4.13.0.92
+onnx==1.21.0
+onnxruntime==1.25.1
+
+python-docx==1.2.0
+python-pptx==1.0.2
+openpyxl==3.1.5
+xlrd==2.0.2
+xlsxwriter==3.2.9
+pandas==3.0.2
+
+beautifulsoup4==4.14.3
+html5lib==1.1
+lxml==6.1.0
+Markdown==3.10.2
+jq==1.11.0
+filetype==1.2.0
+python-magic==0.4.27
+python-iso639==2026.4.20
+msoffcrypto-tool==6.0.0
+python-oxmsg==0.0.2
+olefile==0.47
+pypandoc-binary==1.17
+
+
 ```
 
 # LLM对象
@@ -945,6 +950,7 @@ def get_weather(city: str,units: str="celsius")->str:
 	Args:
 		city: 城市
 		units: 气温单位，可选：celsius-摄氏度，fahrenheit-华氏度
+
 	Returns:
 		描述当日天气的一句话
 	"""
@@ -1767,23 +1773,23 @@ rprint(agent.get_state(config))
 
 ### 基于数据库
 
-以`MySQL`为例
+以`PostgreSQL`为例
 
-安装第三方依赖：`pip install -U "langgraph-checkpoint-mysql[pymysql]"`
+安装依赖：`pip install "pip install langgraph-checkpoint-postgres"`
 
-在`mysql`中创建数据库
+在`PostgreSQL`中创建数据库
 
 ```python
 
 from langchain.agents import create_agent
 from langchain.messages import HumanMessage
-from langgraph.checkpoint.mysql.pymysql import PyMySQLSaver
+from langgraph.checkpoint.postgres import PostgresSaver
 
 DB_URL = (
-    "mysql://用户名:密码@数据库主机IP:主机端口号/数据库名?charset=字符集"
+    "postgresql://用户名:密码@数据库主机IP:主机端口号/数据库名?sslmode=disable"
 )
 
-with PyMySQLSaver.from_conn_string(DB_URL) as checkpointer:
+with PostgreSaver.from_conn_string(DB_URL) as checkpointer:
     # 初始化 MySQL 数据库，首次使用时创建所需的检查点表
     checkpointer.setup()
 
@@ -1852,10 +1858,435 @@ def delete_old_messages(state: AgentState, runtime: Runtime) -> dict | None:
 
 `RemoveMessage()`：向框架发送一个**删除指令**，不会真的删掉，而是追加墓碑标记，下一次agent运行时会过滤墓碑标记
 
+#### 消息摘要
+
+使用中间件`SummarizationMiddleware`
+
 ## 长期记忆
 
 四层架构：
-1. `store`：记忆仓库，可以在内存中（`InMemorySaver`）或在数据库中（`PyMySQLSaver`）
+1. `store`：记忆仓库，可以在内存中（`InMemoryStore`）或在数据库中（`PyMySQLStore`）
 2. `Namespace`：命令空间，字符串元组，表示层级路径
 3. `Key`：`Namespace`下的唯一标识
 4. `Value`：存储的值，字典类型
+
+### API
+
+#### put()
+
+参数：
+- `namespace`
+- `key`
+- `index`：控制语义检索索引
+- `ttl`：过期时间
+
+```python
+store.put(
+	("users", "alice", "memories"), # namespace
+	"pref_food", # key
+	{"category": "food", "text": "Alice likes sushi"} # value
+)
+```
+
+#### get()
+
+参数：
+- `namespace`
+- `key`
+- `refresh_ttl`：是否刷新当前item的ttl，默认采用创建`store`对象使用的配置
+
+```python
+item=store.get(
+	("users","alice","memories",),    # namespace
+	"pref_food"    # key
+)
+
+if item is not None:
+	print(item.value)
+```
+
+#### search()
+
+参数：
+- `namespace_prefix`：命名空间前缀
+- `query`：用于查询的自然语言，需要配置嵌入模型
+- `filter`：过滤条件
+- `limit`：返回`item`的最大数量
+- `offset`：在返回结果中的偏移条数
+
+返回`Item`的列表
+
+### 基于内存
+
+```python
+store=InMemoryStore()
+
+agent=create_agent(
+	model="deepseek:deepseek-v4-pro",
+	store=store,
+)
+
+namespace = ("users",)
+user_id = 'user-1'
+username = "小蓝"
+store.put(namespace, user_id, {"name": username})
+print(store.get(namespace, user_id))
+```
+
+每次`put`会创建新对象不管是否有相同的`namespace`和`key`，`create_at`和`updated_at`一致
+
+### 基于数据库
+
+```python
+namespace = ("users", )
+user_id = "user-11"
+username = "小蓝"
+DB_URL = "postgresql://langchain_user:abcd1234@118.195.128.47:5432/langchain_db?sslmode=disable"
+with PostgresStore.from_conn_string(DB_URL) as store:
+	store.setup()
+	store.put(namespace, user_id, {"name": username})
+	print(store.get(namespace, user_id))
+```
+
+若`put`的`namespace`和`key`已存在，则更新，`create_at`和`updated_at`不一致
+
+### 访问长期记忆
+
+#### 工具中访问
+
+`ToolRuntime`：获取运行时信息，含有`store`
+
+```python
+from langchain_core.messages import HumanMessage
+from typing_extensions import NotRequired
+from langchain.agents import create_agent, AgentState
+from langchain.tools import tool, ToolRuntime
+from langgraph.store.memory import InMemoryStore
+from langchain.chat_models import init_chat_model
+from dotenv import load_dotenv
+import os
+
+load_dotenv(override=True)
+
+store=ImMemoryStore()
+
+class CustomAgentState(AgentState):
+	user_id: NotRequired[str]
+	
+@tool(parse_docstring=True)
+def save_user_info(name:str,runtime:ToolRuntime)->str:
+	"""
+	将用户信息保存在长期记忆中
+	
+	Args:
+		name: 用户名
+
+	Returns:
+		str: 保存状态
+	"""
+	
+	runtime.store.put(("users",),runtime.state["user_id"],{"name":name})
+	return "saved"
+	
+@tool(parse_docstring=True)
+def get_user_info(runtime:ToolRuntime)->str:
+	"""
+	从长期记忆中读取用户信息
+	
+	Returns:
+		str: 用户信息
+	"""
+	
+	item=runtime.store.get(("users",),runtime.state["user_id"])
+	return str(item.value) if item else "unknown"
+	
+agent=create_agent(
+	model="deepseek:deepseek-v4-flash",
+	tools=[save_user_info,get_user_info],
+	state_schema=CustomAgentState,
+)
+
+response=agent.invoke(
+	{
+		"messages":[HumanMessage("你好，很高兴认识你，我是小花")],
+		"user_id":"user01",    # 携带user_id信息
+	}
+)
+for msg in response["messages"]:
+	msg.pretty_print()
+	
+response=agent.invoke(
+	{
+		"messages":[HumanMessage("我是谁")],
+		"user_id":"user01",    # 携带user_id信息
+	}
+)
+for msg in response["messages"]:
+	msg.pretty_print()
+```
+
+#### 中间件中访问
+
+- Node-style hooks：`Runtime`中含有`store`成员，通过`runtime.store`访问
+- Wrap-style hooks：
+	- `wrap_model_call`：`ModelRequest`中含有`runtime`成员，通过`request.runtime.store`访问
+	- `wrap_tool_call`：`ToolCallRequest`中含有`runtime`成员，通过`request.runtime.store`访问
+
+# RAG
+
+RAG（Retrieval-Augmented Generation，检索增强生成）：结合信息检索和文本生成，提高LLM回答的准确性和可靠性
+
+流程：
+1. `Source`：数据源
+2. `Load`：`Document Loaders`将数据源加载到**内存**，成为`Document`对象
+3. `Transform`：`Document Transformers`对加载的文档对象进行转换和处理
+4. `Text Splitting`：文档拆分
+5. `Embed`：`Text Embedding Models`将文本转换为**向量**
+6. `Store`：将向量存储到数据库
+7. `Retrieve`：`Retrievers`返回复核查询要求的文档
+
+## 文档加载
+
+所有`Loaders`都继承自`BaseLoader`，`load()`一次加载所有文档，`lazy_load()`延迟加载文档，返回`Document`列表
+
+`Document`中的属性;
+- `page_content`：文档内容，字符串
+- `metadata`：文档元数据，字典类型
+
+### TextLoader
+
+```python
+text_loader=TextLoader(
+	file_path="../asset/load/01-langchain-utf-8.txt",
+	encoding="utf-8"
+)
+docs=text_loader.load()
+print(docs)
+```
+
+### CSVLoader
+
+```python
+loader = CSVLoader(file_path="asset/load/04-load.csv")
+data = loader.load()
+```
+
+### JSONLoader
+
+使用`jq`（一个JSON处理器）格式，需要安装`jq`
+
+```python
+json_loader=JSONLoader(
+	file_path="../asset/load/03-load.json",
+	jq_schema=".", # 提取所有字段
+	text_content=False # 提取的内容是否是字符串，默认为True
+)
+```
+
+### PyPDFLoader
+
+需要安装`pypdf`
+
+```python
+loader = PyPDFLoader(
+	# 文件路径，支持本地文件和在线文件链接
+	# file_path="../asset/load/04-sample.pdf",
+	file_path="https://arxiv.org/pdf/alg-geom/9202012",
+	# 提取模式:控制如何从 PDF 文件中解析和提取文本结构。
+	# plain 提取文本，默认值
+	# layout 布局感知提取模式，通常会通过插入大量的空格、换行符，来模拟原文档中的多栏、缩进和间距（适用场景：学术论文（如 arXiv 论文）、多栏报刊杂志、带有左右分栏的合同）
+	extraction_mode="plain",
+)
+```
+
+### UnstructuredWordDocumentLoader
+
+需要安装`unstructured`
+
+```python
+loader = UnstructuredWordDocumentLoader(
+	# 文件路径
+	file_path="../asset/load/05-sgg_chat.docx",
+	# 加载模式:
+	# single 返回单个Document对象
+	# elements 按标题等元素切分文档
+	mode="single",
+)
+```
+
+### UnstructredMarkdownLoader
+
+需要`unstructred`包
+
+```python
+loader = UnstructuredMarkdownLoader(
+	file_path="../asset/load/06-load.md",
+	# 加载模式:
+	# single 返回单个Document对象
+	# elements 按标题等元素切分文档
+	mode= "single",
+	# 解析策略：
+	# "fast"（快速模式），它会以最快的速度提取文本，不进行复杂的版面分析
+	# "hi_res" 高分辨率模式
+	strategy="fast"
+)
+```
+
+### UnstructredHTML
+
+```python
+loader = UnstructuredHTMLLoader(
+	file_path="../asset/load/07-load.html",
+	# mode ：`{'paged', 'elements', 'single'}
+	# "elements" 按语义元素（标题、段落、列表、表格等）拆分成多个独立的小文档
+	mode="elements",
+	# strategy:
+	# "fast" 解析加载html文件速度是比较快（但可能丢失部分结构或元数据）
+	# "hi_res": (高分辨率解析) 解析精准（速度慢一些）
+	# "ocr_only" 强制使用ocr提取文本，仅仅适用于图像（对HTML无效）
+	strategy="fast"
+)
+```
+
+## 文档拆分
+
+将`Document`切分成小块（chunk）
+
+所有`Splitters`都继承自`TextSplitter`
+
+`TextSplitter`中的方法：
+- `split_text()`：抽象方法，由子类实现
+	- 参数：字符串
+	- 返回值：字符串列表
+- `create_documents()`：遍历字符串列表并调用`split_text()`
+	- 参数：字符串列表
+	- 返回值：`Document`对象列表
+- `split_documents()`：遍历可迭代对象，取出`page_content`并调用`create_documents()`
+	- 参数：类型为`Document`可迭代对象
+	- 返回值：`Document`对象列表
+
+初始化参数：
+- `chunk_size`：每个chunk的最大**字符**数
+- `chunk_overlap`：相邻chunk的最大重叠**字符**数
+- `separator`：用于分割的分隔符，优先使用分隔符分割，默认`\n\n`，若为空表示禁用分隔符
+- `keep_separator`：是否保留分割符
+- `length_function`：计算chunk长度的方法，默认是`TextSplitter`中的`len`函数
+
+### CharacterTextSplitter
+
+
+```python
+text = """
+LangChain 是一个用于开发由语言模型驱动的应用程序的框架的。它提供了一套工具和抽象，使开发者
+能够更容易地构建复杂的应用程序。
+"""
+
+splitter=CharacterTextSplitter(
+	chunk_size=50,
+	chunk_overlap=5,
+	separator="",
+)
+
+texts=splitter.split_text(text)
+print(texts)
+```
+
+### RecursiveCharactorTextSplitter
+
+递归字符文本切割器
+
+`separators`参数可以赋值为字符串列表
+
+1. 先拆分：按照字符串列表的顺序递归分割，最后按照`chunk_size`分割
+2. 后合并：回溯，将chunk按顺序重新组织成为最终的chunk
+
+```python
+text_splitter = RecursiveCharacterTextSplitter(
+	chunk_size=200,
+	chunk_overlap=20, # 增加重叠字符
+	separators=["\n\n", "\n", "。", "！", "？", "……", "，", ""], # 添加中文标点
+	length_function=len,
+	keep_separator=True #保留句尾标点（如 ……），避免切割后丢失语气和逻辑
+)
+```
+
+### TokenTextSplitter
+
+优先按照token数分割，再按照自然边界分割
+
+```python
+text_splitter = TokenTextSplitter(
+	chunk_size=33, # 最大 token 数为 33
+	chunk_overlap=0, # 重叠 token 数为 0
+	# model_name="gpt-4", # 选择 GPT-4 模型的编码器
+	encoding_name="cl100k_base", # 使用 OpenAI 的编码器,将文本转换为 token 序列
+)
+```
+
+### SemantChunker
+
+语义分块，根据向量相似度分块，需要传入嵌入模型
+
+参数：
+- `breakpoint_threshold_type`：断点阈值类型，定义文本语义边界的检测算法，决定何时分割文本块
+	- `percentile`：适合常规文本
+	- `standard_deviation`：适合语义变化激烈（如技术手册）
+	- `interquartile`：适合长文档
+	- `gradient`：适合实验
+- `breakpoint_threshold_amount`：断点阈值量，值越小分割越大
+- `sentence_split_regex`：句子切分的正则表达式，默认是`r"(?<=[.?!])\s+"`
+
+```python
+embedding_model = init_embeddings(
+	model="openai:text-embedding-3-large",
+	api_key=os.getenv("CLOSEAI_API_KEY"),
+	base_url=os.getenv("CLOSEAI_BASE_URL"),
+)
+
+text_splitter = SemanticChunker(
+	embeddings=embedding_model,
+	breakpoint_threshold_type="percentile",
+	breakpoint_threshold_amount=65.0,
+	sentence_split_regex=r"(?<=[。？！])\s+" # 遇到中文的句号、感叹号、问号（。？！）且后面带有空格时，先将其切分为独立的“句子”。
+)
+```
+
+## 文档嵌入
+
+### 嵌入模型
+
+```python
+embedding_model=init_embedddings(
+	model="Pro/BAAI/bge-m3",
+	base_url=os.getenv("SILICONFLOW_BASE_URL"),
+	api_key=os.getenv("SILICONFLOW_API_KEY"),
+)
+```
+
+### embed_query()
+
+- 参数：字符串
+- 返回值：`float`的向量列表，列表长度与嵌入模型的维度有关
+
+```python
+text = "What was the name mentioned in the conversation?"
+# 生成一个嵌入向量
+embedded_query = embedding_model.embed_query(text = text)
+print(embedded_query)
+print(len(embedded_query))
+```
+
+### embed_documents
+
+- 参数：字符串列表
+- 返回值：`list[list[float]]`
+
+```python
+loader = CSVLoader("../asset/load/02-load.csv", encoding="utf-8")
+docs = loader.load_and_split()
+texts = [doc.page_content for doc in docs]
+embeded_docs = embedding_model.embed_documents(texts)
+```
+
+## 向量存储
+
