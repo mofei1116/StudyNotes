@@ -10,7 +10,7 @@ conda是一个**包管理**和**环境管理**工具
 
 ## 安装虚拟环境
 
-1. `conda create --name 环境名 python=py版本：创建虚拟环境并指定python版本
+1. `conda create --name 环境名 python=py版本`：创建虚拟环境并指定python版本
 2. `conda init`：初始化虚拟环境
 3. `conda activate 环境名`：进入虚拟环境
 
@@ -2043,7 +2043,7 @@ RAG（Retrieval-Augmented Generation，检索增强生成）：结合信息检�
 4. `Text Splitting`：文档拆分
 5. `Embed`：`Text Embedding Models`将文本转换为**向量**
 6. `Store`：将向量存储到数据库
-7. `Retrieve`：`Retrievers`返回复核查询要求的文档
+7. `Retrieve`：`Retrievers`返回符合查询要求的文档
 
 ## 文档加载
 
@@ -2257,7 +2257,7 @@ text_splitter = SemanticChunker(
 
 ```python
 embedding_model=init_embedddings(
-	model="Pro/BAAI/bge-m3",
+	model="openai:Pro/BAAI/bge-m3",
 	base_url=os.getenv("SILICONFLOW_BASE_URL"),
 	api_key=os.getenv("SILICONFLOW_API_KEY"),
 )
@@ -2290,3 +2290,127 @@ embeded_docs = embedding_model.embed_documents(texts)
 
 ## 向量存储
 
+使用**向量数据库**如Milvus存储向量
+
+### 环境配置
+
+先安装docker，windows中还需要安装WSL（windows的linux子系统）
+
+安装Milvus：
+1. 创建一个目录，比如`D:\CodeEnviroment\Milvus`
+2. 在该目录中下载启动脚本：`Invoke-WebRequest https://raw.githubusercontent.com/milvus-io/milvus/refs/heads/master/scripts/standalone_embed.bat -OutFile standalone.bat`
+3. 启动容器：`standalone.bat start`
+4. 停止容器：`standalone.bat stop`
+
+### Milvus数据模型
+
+数据模型层级：
+1. `Database`：数据库
+2. `Collection`：逻辑容器，相当于`table`
+3. `Partition`：分区，`Collection`的子集，一个`Collection`至少一个`Partition`
+4. `Entity`：一条记录
+
+### Milvus基本操作
+
+安装Milvus Python SDK：`pip install pymilvus`
+
+#### DDL
+
+- 创建客户端：`client=MilvusClient("http://localhost:19530")`
+- 列出所有数据库：
+	```python
+	exist_dbs=client.list_databases()
+	for db in exist_dbs:
+	    print(db)
+	```
+- 创建数据库：
+	```python
+	db_name="db_test01"
+	if db_name not in exist_dbs:
+	    client.create_database(db_name=db_name)
+	```
+- 删除数据库：
+	```python
+	if db_name in exist_dbs:
+	    client.drop_database(db_name=db_name)
+	```
+- 使用数据库：
+	```python
+	if db_name in exist_dbs:
+	    client.use_database(db_name=db_name)
+	```
+- 列出collection：
+	```python
+	collections=client.list_collections()
+	for collection in collections:
+	    print(collection)
+	```
+- 创建collection：
+	```python
+	collection_name="docs"
+	client.create_collection(
+	    collection_name=collection_name,
+	    dimension=1024,    # 向量维度，需要和嵌入模型的维度相同
+	    metic_type="COSINE",    # 向量相似度的计算方式，cosine表示余弦  
+	)
+	```
+- 删除collection：
+	```python
+	if client.has_collection(collection_name=collection_name):
+	    client.drop_collection(collection_name=collection_name)
+	```
+- 查看collection元数据：
+	- `enable_dynamic_field`：插入数据时可以插入未声明的字段
+```python
+from rich import print as rprint
+metadata=client.describe_collection(
+    collection_name=collection_name
+)
+rprint(metadata)
+```
+
+
+#### DML
+
+- 插入entity：`upsert(collection_name,data)`
+- 刷新：`flush(collection_name)`
+- 查看collection统计信息：`get_collection_stats(collection_name)`
+
+```python
+from langchain.embeddings import init_embeddings
+import os
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
+
+# 嵌入模型
+embed_model=init_embeddings(
+    model="openai:Pro/BAAI/bge-m3",
+    api_key=os.getenv("SILICONFLOW_API_KEY"),
+    base_url=os.getenv("SILICONFLOW_API_KEY"),
+)
+
+# 文本列表
+texts = [
+	"LangChain 是一个用于构建 LLM 应用的开发框架。",
+	"Milvus 是一个适合 AI 应用的向量数据库。",
+	"RAG 的核心是先检索相关知识，再让大模型生成答案。",
+	"Docker Desktop 可以方便地在本地运行 Milvus Standalone。"
+]
+# 嵌入为向量
+vectors=embed_model.embed_documents(texts)
+# 封装为可插入的格式
+data=[
+	{"id":i,"vector":vectors[i],"text":texts[i]}for i in range(len(texts))
+]
+
+# 写入数据
+insert_res=clent.upsert(
+	collection_name=collection_name,
+	data=data,
+)
+print(insert_res)
+
+client.flush(collection_name=collection_name)
+print(client.get_collection_stats(collection_name=collection_name))
+```
