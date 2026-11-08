@@ -21,8 +21,7 @@
 - 备份数据库：`mysqldump -h 主机ip -u 用户名 -p密码 -q -R --databases 要备份的数据库 | gzip > ${BACKUP_DIR}/${DATETIME}/${DATETIME}.sql.gz`：
 	- `-q`表示逐行读取并立即输出，而不是全部读进内存
 	- `-R`表示一并导出存储过程和函数
-
-在sql内部执行sql脚本：`SOURCE 脚本完整文件名`
+- 在sql内部执行sql脚本：`SOURCE 脚本完整文件名`
 
 # SQL
 
@@ -43,10 +42,8 @@
 
 ### 数据库操作
 
-`[]`表示可选
-
 - 创建数据库：`CREATE DATABASE [IF NOT EXISTS] 数据库名称 DEFAULT CHARACTER SET 字符集 COLLATE 排序规则;`
-	- `CREATE DATABASE IF NOT EXISTS lesson DEFAULT CHARACTER SET GBK COLLATEGBK_CHINESE_CI;`
+	- `CREATE DATABASE IF NOT EXISTS lesson DEFAULT CHARACTER SET GBK COLLATE GBK_CHINESE_CI;`
 - 修改数据库：`ALTER DATABASE 数据库名称 CHARACTER SET 字符集 COLLATE 排序规则`
 - 删除数据库：`DROP DATABASE [IF EXISTS] 数据库名称`
 - 查看数据库：`SHOW DATABASES`
@@ -84,7 +81,7 @@
 | 类型 | 说明 | 最大长度 |
 | :--- | :--- | :--- |
 | `char` [(M)] | 固定长字符串，检索快但费空间， 0 <= M <= 255 | M字符 |
-| `varchar` [(M)] | 可变字符串 0 <= M <= 65535 | 变长度 |
+| `varchar(M)` | 可变字符串 0 <= M <= 65535 | 变长度 |
 | `text` | 文本串 | 2¹⁶-1字节 |
 
 #### 修饰属性
@@ -138,7 +135,7 @@ MyISAM和InnoDB常用
 - 修改数据表：
 	- 修改表名：`ALTER TABLE 表名 RENAME AS 新表名;`
 	- 增加字段：`ALTER TABLE 表名 ADD 字段名 列类型(长度) [修饰属性] [键/索引] [注释];`
-	- 查看表结构：`DESC 表名;`
+	- 查看（describe）表结构：`DESC 表名;`
 	- 修改字段：
 		- `ALTER TABLE 表名 MODIFY 字段名 列类型(长度) [修饰属性] [键/索引] [注释];`，只能修改修饰属性
 		- `ALTER TABLE 表名 CHANGE 字段名 新字段名 列类型(长度) [修饰属性] [键/索引] [注释];`

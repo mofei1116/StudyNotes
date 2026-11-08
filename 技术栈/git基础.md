@@ -12,8 +12,8 @@
 - `git commit -m 消息内容`：提交stage中的文件到本地repository
 - `git log 选项`：查看仓库提交日志，选项：
 	- `--all`：显示所有分支
-	- `--ptrtty=online`：将信息显示为一行
-	- `--abbrev-commit`：是输出的commitld更简短
+	- `--pretty=online`：将信息显示为一行
+	- `--abbrev-commit`：使输出的commitld更简短
 	- `--graph`：以图的形式显示
 	- 利用alias设置别名：`alias git-log='git log --pretty=oneline --all --graph --abbrev-commit'`
 - 设置永久别名：
