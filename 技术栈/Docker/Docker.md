@@ -62,7 +62,7 @@ podman是RedHat的无守护进程的容器引擎，用于在Linux系统上开发
 	1. `yum -y install gcc`
 	2. `yum -y install gcc-c++`
 2. 安装软件包：`yum -y install yum-utils`
-3. 设置镜像仓库：`yum-config-manager --add-repo http://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo`，阿里云仓库
+3. 设置镜像仓库：`yum-config-manager --add-repo http://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo`，阿里云仓库，注意对应的系统
 4. 更新yum软件包索引：`yum makecache`
 5. 安装docker：`yum -y install docker-ce docker-ce-cli containerd.io`
 6. 启动docker：`systemctl start docker`

@@ -14,10 +14,14 @@
 - 记录：能够描述一条数据的完整信息，即行
 - 字段：描述数据的不可分割的最小单位，即列
 
-基本操作：
+# 基本操作
 
 - 连接数据库：`mysql -h MySQL的服务器IP -u 用户名 -p`，`-p`后面可以跟密码，但是不能能有空格
-- 修改root密码：`ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY '密码';`
+- 修改root密码：`ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY '密码';`（使用的是mysql_native_password插件），然后`flush privileges;`
+- 在外部重置密码：
+	1. 在`/etc/my.cnf`中添加`skip_grant_tables`
+	2. `flush privileges;`
+	3. 修改root密码
 - 备份数据库：`mysqldump -h 主机ip -u 用户名 -p密码 -q -R --databases 要备份的数据库 | gzip > ${BACKUP_DIR}/${DATETIME}/${DATETIME}.sql.gz`：
 	- `-q`表示逐行读取并立即输出，而不是全部读进内存
 	- `-R`表示一并导出存储过程和函数
