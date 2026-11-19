@@ -556,10 +556,31 @@ docker compose实现对docker容器集群的快速编排
 - `docker-compose start`：启动服务
 - `docker-compose stop`：停止服务
 
+## 字段
+
+- `build`：利用Dockerfile构建镜像
+	- `context`：Dockerfile所在的目录
+	- `dockerfile`：Dockerfile文件名
+	- `arg`：构建镜像时的变量
+- `image`：指定镜像
+- `command`：覆盖容器启动后要执行的命令
+- `depends_on`：容器依赖
+- `tmpfs`：挂载tmpfs文件系统到容器
+- `expose`：暴露的端口
+- `extra_hosts`：host主机名映射
+- `logging`：日志选项
+	- `driver`：日志启动类型
+		- `json-file`
+		- `syslog`
+		- `none`
+- `network_mode`：设置docker网络模式
+- `networks`：配置容器连接的网络
+- `volumes`：数据卷挂载
+
 ## 实例
 
 编写微服务的yml文件：
-```yml
+```yaml
 version: "3"
 
 services:
