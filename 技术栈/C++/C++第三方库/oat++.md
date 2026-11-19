@@ -37,9 +37,10 @@ class MyController : public oatpp::web::server::api::ApiController {
 	// 定义http接口
 	ENDPOINT("PUT",    //PUT方法
 			"/users/{userId}",    //URL路径 
-			putUser,    //接口处理函数名
+			putUser,    //接口函数名
 		    PATH(Int64, userId),    //获取URL中的参数存到userId
 		    BODY_DTO(Object<UserDto>, userDto))    //将JSON转化为UserDto对象，存到userDto
+			BODY_STRING(String, userInfo))    //将字符串形式的body存到UserInfo
 			HEADER(String, userAgent, "User-Agent")    //获取请求头的字段值，存到String类型的userAgent变量中
 			QUERY(Int32, age))    //获取查询参数，存到Int32的age变量中，比如url为/users?age=20&name=Tom
 			REQUEST(const std::shared_ptr<IncomingRequest>&, request))    //将整个http请求存到const std::shared_ptr<IncomingRequest>&类型的request变量中
@@ -60,12 +61,15 @@ class MyController : public oatpp::web::server::api::ApiController {
 		userDto->id = userId;
 		return createDtoResponse(
 		  Status::CODE_200,    //响应状态码
+		  // updateUser: 处理逻辑
 		  m_database->updateUser(userDto));    //响应数据
 	}
 }
 
 #include OATPP_CODEGEN_END(ApiController) ///< End ApiController codegen section
 ```
+
+- `createDtoResponse`：将DTO对象转换成HTTP响应，自动完成DTO到JSON的转换
 
 ## ENDPOINT_ASYNC
 
@@ -170,7 +174,7 @@ class User : public oatpp::DTO {
 
 特殊类型：
 - `String`
-- `Object<T>`
+- `Object<T>`：DTO的封装类，内部有`std::shared_ptr<T>`
 - `Any`：任何可映射的类型
 
 ## 实例化
@@ -329,6 +333,20 @@ ENDPOINT_ASYNC("POST", "test/multipart-all", MultipartUpload) {
 	}
 
 };
+```
+
+## 流式传输
+
+```cpp
+#include "oatpp/core/data/stream/FileStream.hpp"
+
+// ...
+
+ENDPOINT("POST", "/upload", upload, REQUEST(std::shared_ptr<IncomingRequest>, request)) {
+    oatpp::data::stream::FileOutputStream fileOutputStream("/path/to/file");
+    request->transferBodyToStream(&fileOutputStream); // transfer body chunk by chunk
+    return createResponse(Status::CODE_200, "OK");
+}
 ```
 
 # 组件
