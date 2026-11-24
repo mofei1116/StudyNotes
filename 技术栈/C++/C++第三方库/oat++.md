@@ -94,6 +94,48 @@ public:
 };
 ```
 
+## 自定义授权
+
+### 授权对象
+
+```cpp
+class MyAuthorizationObject : public oatpp::web::server::handler::AuthorizationObject {
+public:
+
+  MyAuthorizationObject(const oatpp::String& pUserId)
+    : userId(pUserId)
+  {}
+  oatpp::String userId;    // 用户信息
+};
+```
+
+### 授权处理器
+
+```cpp
+class MyBasicAuthorizationHandler : public oatpp::web::server::handler::BasicAuthorizationHandler {
+public:
+
+	MyBasicAuthorizationHandler()
+	: BasicAuthorizationHandler("my-realm")    //指定认证域
+	{}
+	
+	// 认证方法重写
+	std::shared_ptr<AuthorizationObject> authorize(const oatpp::String& userId, const oatpp::String& password) override {
+		if(userId == "admin" && password == "admin") {
+			// 设置用户信息
+			return std::make_shared<MyAuthorizationObject>("uid-admin");
+		}
+		return nullptr;
+	}
+};
+```
+
+### 使用自定义授权
+
+1. `controller`的构造函数中设置授权处理器：`setDefaultAuthorizationHandler(std::make_shared<MyBasicAuthorizationHandler>());`
+2. 端点获取认证信息：`AUTHORIZATION(std::shared_ptr<MyAuthorizationObject>, authObject)`
+3. 校验：`OATPP_ASSERT_HTTP(authObject->userId == "uid-admin", Status::CODE_401, "Unauthorized");`
+
 # Client
 
 ```cpp

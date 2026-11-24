@@ -249,7 +249,7 @@ zset是没有重复元素的string集合，每个成员都关联了一个score�
 
 ## SECURITY安全
 
-- `requirepass foobared`：不使用密码
+- `requirepass password`：设置密码，若没有这行就不使用密码
 
 在redis内设置密码访问：
 - `config get requirepass`：默认密码为空
