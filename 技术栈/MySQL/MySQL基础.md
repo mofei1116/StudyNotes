@@ -218,7 +218,7 @@ MyISAM和InnoDB常用
 
 ### 分页
 
-- `SELECT 字段名1,字段名2 FROM 表名 WHERE 条件 LIMIT 偏移量 查询条数`
+- `SELECT 字段名1,字段名2 FROM 表名 WHERE 条件 LIMIT 偏移量,查询条数`
 	- 偏移量表示要跳过的行数
 	- 查询条数表示要显示的结果的最大行数
 
