@@ -245,7 +245,13 @@
 - `netstat [选项]`：查看系统网络情况，可以用`grep`过滤
 	- `-an`：按一定顺序排列输出
 	- `-p`：显示哪个进程在调用
-	- `netstat -ltnp | grep mysqld`：查找mysql的端口号
+	- `netstat -ltnp`：列出网络连接
+		- `-l`：只显示正在监听的socket
+		- `-a`：显示所有socket
+		- `-t`：显示tcp连接
+		- `-u`：显示udp连接
+		- `-n`：显示数字ip
+		- `-p`：显示PID和进程所属的程序名
 	- `Proto`：连接协议
 	- `Local Address`：主机ip地址以及端口号
 	- `Foreign Address`：外部ip地址以及端口号
