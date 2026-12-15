@@ -273,6 +273,7 @@
 	- `host 主机ip`：按主机过滤
 	- `tcp`：只抓TCP的包
 	- `port 端口号`：按端口号过滤
+- `nslookup`：DNS查询
 
 # 权限管理
 
