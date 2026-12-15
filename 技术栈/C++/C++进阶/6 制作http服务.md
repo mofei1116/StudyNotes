@@ -139,20 +139,6 @@
 
 ![[HTTP版本.jpg]]
 
-# 保存HTTP状态
-
-使用会话跟踪技术（cookie和session）保存HTTP状态
-
-## cookie
-
-cookie保存在客户端，通过请求报文中的`Set-Cookie`字段发送cookie，一个客户端绑定一个cookie的通行证
-
-若不设置cookie的保存时间，cookie只保存到浏览器会话结束
-
-## session
-
-session保存在服务器端，通过唯一的sessionID查找对应的session，可以用map实现，客户端可以通过cookie发送sessionID
-
 # HTTP报文格式
 
 - HTTP报文分为两类：
