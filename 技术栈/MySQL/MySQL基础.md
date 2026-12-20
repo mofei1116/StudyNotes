@@ -225,6 +225,12 @@ MyISAM和InnoDB常用
 
 一个查询中先后顺序：分组，排序，分页
 
+### 加锁
+
+- `SELECT 字段名1,字段名2 FROM 表名 WHERE 条件 FOR 锁类型`：
+	- `FOR UPDATE`：排他锁
+	- `FOR SHARE`：共享锁，可以同时读
+
 # 常用函数
 
 ## 数学函数

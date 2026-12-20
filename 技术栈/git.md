@@ -1,5 +1,3 @@
-复制快捷键是 `Ctrl`+`Insert`，粘贴快捷键是 `Shift`+`Insert`或鼠标滚轮
-
 # 基本命令
 
 - `git config --global user.name <用户名>`：设置用户名
@@ -22,7 +20,7 @@
 	3.`source ~/.bashrc`
 - `git reset --hard commitID`：回退到指定的版本（包括之前的和之后的），如果不知道之后的版本ID，可以用`git reflog`查看已删除的记录
 
-# 分支常用命令
+# 分支
 
 工作区只能在一个分支工作
 
