@@ -1553,7 +1553,7 @@ void Worker::exitWork() {
 # 绘图系统
 
 Painting System：
-- QPainter：执行化纤，填充，变换等操作的执行者
+- QPainter：执行画线，填充，变换等操作的执行者
 - QPaintDevice：画布，绘图的二维空间，如QWidget，QPixmap，QImage，QPrinter
 - QPaintEngine：画笔引擎，底层抽象类，将QPainter的指令翻译成不同设备的绘制指令
 
