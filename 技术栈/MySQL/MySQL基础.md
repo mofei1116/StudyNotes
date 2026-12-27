@@ -196,6 +196,7 @@ MyISAM和InnoDB常用
 > 分组查询所得的结果只是该组中的第一条数据
 
 - `SELECT ALL 字段名1 AS 别名1[,字段名2 AS 别名2] FROM 表名 WHERE 条件 GROUP BY 字段名1[,字段名2,字段名3];`
+- `GROUP BY`可以根据多个字段分组
 
 #### 聚合函数
 
