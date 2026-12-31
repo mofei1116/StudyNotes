@@ -25,6 +25,10 @@ windows下安装：
 
 Qt框架下开发的程序的可执行文件需要依赖Qt提供的库文件，若要直接运行可执行文件，需要配置环境变量
 
+## 项目打包
+
+使用Qt的环境配置工具将可执行文件所需要的库抽取到可执行文件所在目录：`windeployqt 可执行文件路径`
+
 # Widget程序
 
 ![[Pasted image 20260918215257.png]]
@@ -931,8 +935,8 @@ void InnerLabel::mousePressEvent(QMouseEvent *ev) {
 
 从父对象过滤到子对象
 
-- `void QObject::installEventFilter(QObject *filterObj)`：由子对象调用，安装在父对象上（参数传父对象），由父对象重写过滤行为eventFilter
-- `bool QObject::eventFilter(QObject *watched, QEvent *event)`：针对对象watched屏蔽事件event
+- `void QObject::installEventFilter(QObject *filterObj)`：安装过滤器，filterObj中重载eventFilter
+- `bool QObject::eventFilter(QObject *watched, QEvent *event)`：针对对象watched过滤并处理事件event，返回true拦截事件，返回false继续向上发放事件
 
 ```Cpp title:"eventFilter"
 bool widget::eventFilter(QObject *watched, QEvent *event) {  
@@ -940,7 +944,7 @@ bool widget::eventFilter(QObject *watched, QEvent *event) {
     if (watched==inner_label) {  
         if (event->type()==QEvent::MouseButtonPress) {  
             qDebug()<<__PRETTY_FUNCTION__;  
-            return true;    //过滤事件  
+            return true;
         }  
     }  
     return QWidget::eventFilter(watched, event);  
